@@ -9,5 +9,8 @@
 	],
 	"lifecycleScripts": {
 		"afterStart": "./tests/bin/initialize.sh --config=./.wp-env.test.json"
+	},
+	"mappings": {
+		"wp-content/mu-plugins": "./tests/playwright/mu-plugins"
 	}
 }
