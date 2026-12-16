@@ -99,96 +99,27 @@ Deleted revisions cannot be restored: back up the database and run `--dry-run`
 before the first prune of an existing site. On multisite, run the command per site
 with `--url`.
 
-## Specifications
-
-Behaviour is specified with [OpenSpec](https://github.com/Fission-AI/OpenSpec) in `openspec/`:
-requirements and GIVEN/WHEN/THEN scenarios per capability (`retention-policy`,
-`policy-configuration`, `revision-pruning`, `batch-pruning`, `scheduled-pruning`). Every scenario is covered by a
-PHPUnit test whose docblock carries `Scenario: <name>`; `ScenarioCoverageTest` fails when a
-scenario has no test or a test names an unknown scenario.
-
-```bash
-npm run spec:validate
-```
-
 ## Requirements
 
 - PHP 8.3 or newer
 - WordPress 6.8 or newer
 
-## Development
+## Documentation
 
-Requirements: Docker, Node.js 22.20+, Composer.
+Full documentation lives in [`docs/`](docs/README.md):
 
-```bash
-composer install
-npm ci
-npm run env:start-ci   # Isolated test site on port 8889
-npm run test:php            # Single site
-npm run test:php:multisite  # Multisite
-npm run env:stop-tests
-```
+- [Getting started](docs/getting-started.md)
+- [Retention policies](docs/retention-policies.md), with worked examples
+- [Configuration](docs/configuration.md)
+- [When pruning runs](docs/pruning.md), including system cron setups
+- [WP-CLI reference](docs/wp-cli.md)
+- [Hooks reference](docs/hooks.md)
+- [Multisite](docs/multisite.md)
+- [FAQ and troubleshooting](docs/faq.md)
+- [Contributing](docs/contributing.md): development environment, tests, specifications
 
-Coverage report (Xdebug in wp-env):
-
-```bash
-npm run env:start-tests
-npm run test:php -- --coverage-html=coverage/ --coverage-text
-```
-
-End-to-end tests (Playwright, on the same test site):
-
-```bash
-npx playwright install chromium
-npm run env:start-ci
-npm run test:e2e            # Headless
-npm run test:e2e-ui         # Playwright UI mode
-```
-
-Before each test, the WP-CLI command `wp revision-rotation-e2e seed` (a must-use plugin mapped
-from `tests/playwright/mu-plugins/`, test site only) wipes posts, pages and the plugin options,
-then creates 3 posts and 3 pages with 200 revisions each, one per day. The specs cover plugin
-activation and deactivation from the Plugins screen, saving in the block editor, the
-`wp revision-rotation prune` command and the daily cron event.
-
-Code quality (no WordPress install needed):
-
-```bash
-composer cs           # Coding standards: WPCS + PHPCompatibilityWP
-composer cb           # Fix what can be fixed automatically
-composer phpstan      # PHPStan, level 9
-composer psalm        # Psalm, level 1
-composer psalm:taint  # Psalm taint analysis (security)
-composer qa           # All of the above, as in CI
-```
-
-Psalm needs PHP 8.3.16 or newer to run (the plugin itself supports any PHP 8.3).
-
-[Plugin Check](https://wordpress.org/plugins/plugin-check/) runs in CI on the distributed
-package (`git archive` plus `composer install --no-dev`), experimental checks included. The
-WordPress.org metadata lives in `readme.txt`: keep `Stable tag` equal to the plugin `Version`
-and `Tested up to` on the latest WordPress release.
-
-### Support matrix and tooling choices
-
-Verified on 2026-12-16.
-
-| Item | Choice | Why |
-| --- | --- | --- |
-| Minimum WordPress | 6.8 | Support policy decided for the project. |
-| Minimum PHP | 8.3 | Support policy; supported by WordPress 6.8 and later. |
-| CI matrix | WordPress 6.8 and latest stable, PHP 8.3, single site and multisite | Minimum and maximum supported WordPress on the minimum PHP. No intermediate versions. Both suites run in the same job. |
-| `@wordpress/env` | 12.4.1 | `--config`, `testsEnvironment: false`, `--env-cwd`, `--xdebug=coverage`; Core test library provided as `WP_TESTS_DIR`. |
-| PHPUnit | 9.6 + `yoast/phpunit-polyfills` 4 | PHPUnit major supported by the WordPress Core test library across the matrix. |
-| `@fission-ai/openspec` | 2.4.1 (Node 22.20+) | `openspec validate --all --strict` in CI. |
-| PHPCS | WPCS 3.4.1 + PHPCompatibilityWP 2.1.8 | `testVersion` 8.3 and `minimum_wp_version` 6.8 follow the support policy. PSR-4 file names instead of `class-*.php`. |
-| PHPStan | 2.4.0, level 9 + `szepeviktor/phpstan-wordpress` | Level 9 rejects any use of a `mixed` value before narrowing. Level 10 only adds noise on WordPress globals and filters. |
-| Psalm | 7.42.0 (`psalm/phar`), level 1 + taint analysis | The PHAR keeps Psalm's dependencies out of the project. Taint analysis is what Psalm adds over PHPStan. `MixedAssignment` is suppressed, the rest of level 1 applies. |
-| WordPress stubs | `php-stubs/wordpress-stubs` 6.8.3, `php-stubs/wp-cli-stubs` 2.12.0 | Static analysis runs against the minimum supported WordPress, so a newer API is reported. |
-| Playwright | `@playwright/test` 1.66.0 + `@wordpress/e2e-test-utils-playwright` 3.5.1 | Direct runner, no `@wordpress/scripts`: the plugin has no JavaScript build to share it with. Same WordPress matrix as PHPUnit. |
-| JavaScript build | None | The plugin ships no JavaScript. |
-
-Revisit the matrix when the minimum WordPress or PHP version changes.
+Changes are listed in [CHANGELOG.md](CHANGELOG.md). Behaviour is specified with
+[OpenSpec](https://github.com/Fission-AI/OpenSpec) in [`openspec/specs/`](openspec/specs/).
 
 ## License
 
