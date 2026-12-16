@@ -9,13 +9,16 @@
     "env:stop-tests": "wp-env stop --config=./.wp-env.test.json",
     "env:reset-tests": "wp-env destroy --config=./.wp-env.test.json --force && wp-env start --xdebug=coverage --config=./.wp-env.test.json",
     "env:cli-test": "wp-env run cli --config=./.wp-env.test.json",
-    "test:php": "wp-env run cli --config=./.wp-env.test.json --env-cwd=wp-content/plugins/revision-rotation/ -- ./vendor/bin/phpunit"
+    "test:php": "wp-env run cli --config=./.wp-env.test.json --env-cwd=wp-content/plugins/revision-rotation/ -- ./vendor/bin/phpunit",
+    "test:php:multisite": "wp-env run cli --config=./.wp-env.test.json --env-cwd=wp-content/plugins/revision-rotation/ -- ./vendor/bin/phpunit -c phpunit-multisite.xml.dist",
+    "spec:validate": "openspec validate --all --strict --no-interactive"
   },
   "engines": {
-    "node": ">=22.13",
+    "node": ">=22.20",
     "npm": ">=10"
   },
   "devDependencies": {
+    "@fission-ai/openspec": "2.4.1",
     "@wordpress/env": "12.4.1"
   }
 }

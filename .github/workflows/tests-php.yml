@@ -16,6 +16,8 @@ on: # yamllint disable-line rule:truthy
       - 'package.json'
       - 'package-lock.json'
       - 'phpunit.xml.dist'
+      - 'phpunit-multisite.xml.dist'
+      - 'openspec/**'
       - '.wp-env.test.json'
       - '.github/workflows/tests-php.yml'
 
@@ -27,6 +29,26 @@ permissions:
   contents: read
 
 jobs:
+  specs:
+    name: OpenSpec validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Validate specs and changes
+        run: npm run spec:validate
+
   test-php:
     # Support matrix: minimum supported WordPress and latest stable, both on minimum PHP.
     name: PHPUnit - WP ${{ matrix.core || 'latest' }} / PHP ${{ matrix.php }}
@@ -70,8 +92,11 @@ jobs:
           WP_ENV_CORE: ${{ matrix.core }}
         run: npm run env:start-ci
 
-      - name: Run PHPUnit
+      - name: Run PHPUnit (single site)
         run: npm run test:php
+
+      - name: Run PHPUnit (multisite)
+        run: npm run test:php:multisite
 
   coverage:
     name: PHPUnit coverage

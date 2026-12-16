@@ -81,6 +81,18 @@ Deleted revisions cannot be restored: back up the database and run `--dry-run`
 before the first prune of an existing site. On multisite, run the command per site
 with `--url`.
 
+## Specifications
+
+Behaviour is specified with [OpenSpec](https://github.com/Fission-AI/OpenSpec) in `openspec/`:
+requirements and GIVEN/WHEN/THEN scenarios per capability (`retention-policy`,
+`policy-configuration`, `revision-pruning`, `batch-pruning`). Every scenario is covered by a
+PHPUnit test whose docblock carries `Scenario: <name>`; `ScenarioCoverageTest` fails when a
+scenario has no test or a test names an unknown scenario.
+
+```bash
+npm run spec:validate
+```
+
 ## Requirements
 
 - PHP 8.3 or newer
@@ -88,13 +100,14 @@ with `--url`.
 
 ## Development
 
-Requirements: Docker, Node.js 22.13+, Composer.
+Requirements: Docker, Node.js 22.20+, Composer.
 
 ```bash
 composer install
 npm ci
 npm run env:start-ci   # Isolated test site on port 8889
-npm run test:php
+npm run test:php            # Single site
+npm run test:php:multisite  # Multisite
 npm run env:stop-tests
 ```
 
@@ -113,9 +126,10 @@ Verified on 2026-12-16.
 | --- | --- | --- |
 | Minimum WordPress | 6.8 | Support policy decided for the project. |
 | Minimum PHP | 8.3 | Support policy; supported by WordPress 6.8 and later. |
-| CI matrix | WordPress 6.8 and latest stable, PHP 8.3 | Minimum and maximum supported WordPress on the minimum PHP. No intermediate versions. |
-| `@wordpress/env` | 12.4.1 (Node 22.13+) | `--config`, `testsEnvironment: false`, `--env-cwd`, `--xdebug=coverage`; Core test library provided as `WP_TESTS_DIR`. |
+| CI matrix | WordPress 6.8 and latest stable, PHP 8.3, single site and multisite | Minimum and maximum supported WordPress on the minimum PHP. No intermediate versions. Both suites run in the same job. |
+| `@wordpress/env` | 12.4.1 | `--config`, `testsEnvironment: false`, `--env-cwd`, `--xdebug=coverage`; Core test library provided as `WP_TESTS_DIR`. |
 | PHPUnit | 9.6 + `yoast/phpunit-polyfills` 4 | PHPUnit major supported by the WordPress Core test library across the matrix. |
+| `@fission-ai/openspec` | 2.4.1 (Node 22.20+) | `openspec validate --all --strict` in CI. |
 | JavaScript build | None | The plugin ships no JavaScript. |
 
 Revisit the matrix when the minimum WordPress or PHP version changes.
