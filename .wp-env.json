@@ -1,0 +1,13 @@
+{
+	"$schema": "https://raw.githubusercontent.com/WordPress/gutenberg/trunk/schemas/json/wp-env.json",
+	"core": null,
+	"phpVersion": "8.3",
+	"testsEnvironment": false,
+	"port": 8888,
+	"plugins": [
+		"."
+	],
+	"lifecycleScripts": {
+		"afterStart": "./tests/bin/initialize.sh"
+	}
+}
