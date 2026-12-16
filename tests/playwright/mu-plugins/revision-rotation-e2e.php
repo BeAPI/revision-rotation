@@ -75,6 +75,9 @@ final class Fixtures_Command {
 		delete_option( 'revision_rotation_policies' );
 		delete_option( 'revision_rotation_cursor' );
 		delete_option( 'revision_rotation_lock' );
+		// A leftover daily or follow-up event could run during a later request of the
+		// test and prune the seed. The plugin schedules a fresh one, a day away, on init.
+		wp_clear_scheduled_hook( 'revision_rotation_scheduled_prune' );
 		update_option( 'timezone_string', 'UTC' );
 
 		$now    = time();

@@ -11,8 +11,13 @@ async function updateTitle( page, editor, title ) {
 	const titleField = editor.canvas.getByRole( 'textbox', { name: 'Add title' } );
 	await titleField.fill( title );
 
+	// The post itself, not a sub-route such as /autosaves: the negative lookahead
+	// rejects anything after the ID but a query string.
 	const saved = page.waitForResponse(
-		( response ) => /\/wp\/v2\/(posts|pages)\/\d+/.test( response.url() ) && 'POST' === response.request().method() && response.ok()
+		( response ) =>
+			/\/wp\/v2\/(posts|pages)\/\d+(?![\d/])/.test( decodeURIComponent( response.url() ) ) &&
+			'POST' === response.request().method() &&
+			response.ok()
 	);
 	await page.getByRole( 'region', { name: 'Editor top bar' } ).getByRole( 'button', { name: /^(Save|Update)$/ } ).click();
 	await saved;
