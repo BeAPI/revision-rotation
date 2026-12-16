@@ -81,7 +81,8 @@ final class Pruner {
 				"SELECT ID, post_date_gmt FROM %i WHERE post_parent = %d AND post_type = 'revision' AND post_status = 'inherit' AND post_name NOT LIKE %s",
 				$wpdb->posts,
 				$post_id,
-				$wpdb->esc_like( "{$post_id}-autosave-v" ) . '%'
+				// Same match as wp_is_post_autosave(): legacy autosaves have no "-v1" suffix.
+				$wpdb->esc_like( "{$post_id}-autosave" ) . '%'
 			)
 		);
 

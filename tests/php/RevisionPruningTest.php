@@ -139,6 +139,28 @@ class RevisionPruningTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Scenario: Legacy autosave survives pruning
+	 */
+	public function test_legacy_autosave_survives_pruning(): void {
+		$this->configure( array( 'default' => array( 'keep_last' => 1 ) ) );
+		$post_id  = self::factory()->post->create();
+		$autosave = $this->revision( $post_id, '-90 days', true );
+		// Rename directly: the pre-3.6 naming must survive untouched by core slug handling.
+		$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->posts, array( 'post_name' => "{$post_id}-autosave" ), array( 'ID' => $autosave ) );
+		clean_post_cache( $autosave );
+		$old    = $this->revision( $post_id, '-30 days' );
+		$newest = $this->revision( $post_id, '-1 day' );
+
+		$this->assertSame( "{$post_id}-autosave", get_post_field( 'post_name', $autosave ) );
+
+		$result = Pruner::prune_post( $post_id );
+
+		$this->assertSame( array( $newest ), $result->kept );
+		$this->assertSame( array( $old ), $result->deleted );
+		$this->assertEqualSets( array( $autosave, $newest ), $this->stored( $post_id ) );
+	}
+
+	/**
 	 * Scenario: Undated revision does not displace the newest
 	 */
 	public function test_undated_revision_does_not_displace_the_newest(): void {
