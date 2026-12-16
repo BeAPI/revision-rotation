@@ -1,0 +1,58 @@
+<?xml version="1.0"?>
+<ruleset name="Revision Rotation">
+	<description>Coding standards for the Revision Rotation plugin.</description>
+
+	<file>./revision-rotation.php</file>
+	<file>./uninstall.php</file>
+	<file>./src</file>
+	<file>./tests</file>
+
+	<exclude-pattern>*/vendor/*</exclude-pattern>
+	<exclude-pattern>*/node_modules/*</exclude-pattern>
+
+	<arg name="extensions" value="php"/>
+	<arg name="basepath" value="./"/>
+	<arg name="colors"/>
+	<arg name="parallel" value="8"/>
+	<arg value="sp"/>
+
+	<!-- Minimum supported versions: keep in sync with the plugin header and composer.json. -->
+	<config name="testVersion" value="8.3-"/>
+	<config name="minimum_wp_version" value="6.8"/>
+
+	<rule ref="PHPCompatibilityWP"/>
+
+	<rule ref="WordPress">
+		<!-- Classes follow PSR-4 file names (src/Pruner.php), not class-pruner.php. -->
+		<exclude name="WordPress.Files.FileName"/>
+		<!-- Exception messages are not HTML output: WP-CLI prints them as plain text and
+		     _doing_it_wrong() runs them through wp_kses() before display. -->
+		<exclude name="WordPress.Security.EscapeOutput.ExceptionNotEscaped"/>
+	</rule>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="revision-rotation"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="BeAPI\RevisionRotation"/>
+				<element value="revision_rotation"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- The test suite runs inside the WordPress test library: test-only relaxations. -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<exclude-pattern>*/tests/bootstrap.php</exclude-pattern>
+		<exclude-pattern>*/tests/wp-tests-config.php</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.DB.DirectDatabaseQuery">
+		<exclude-pattern>*/tests/*</exclude-pattern>
+	</rule>
+</ruleset>
