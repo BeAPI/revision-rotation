@@ -76,9 +76,10 @@ final class Pruner {
 	private static function revision_dates( int $post_id ): array {
 		global $wpdb;
 
-		$rows = $wpdb->get_results(
+		$rows = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Read right before deleting, must not be cached.
 			$wpdb->prepare(
-				"SELECT ID, post_date_gmt FROM {$wpdb->posts} WHERE post_parent = %d AND post_type = 'revision' AND post_status = 'inherit' AND post_name NOT LIKE %s",
+				"SELECT ID, post_date_gmt FROM %i WHERE post_parent = %d AND post_type = 'revision' AND post_status = 'inherit' AND post_name NOT LIKE %s",
+				$wpdb->posts,
 				$post_id,
 				$wpdb->esc_like( "{$post_id}-autosave-v" ) . '%'
 			)
@@ -86,7 +87,7 @@ final class Pruner {
 
 		$revisions = array();
 		foreach ( (array) $rows as $row ) {
-			$timestamp = strtotime( $row->post_date_gmt . ' UTC' );
+			$timestamp = is_string( $row->post_date_gmt ) ? strtotime( $row->post_date_gmt . ' UTC' ) : false;
 
 			$revisions[ (int) $row->ID ] = false === $timestamp || $timestamp <= 0 ? null : $timestamp;
 		}

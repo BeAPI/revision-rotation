@@ -139,6 +139,8 @@ class PolicyConfigurationTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Unknown or misspelt rule names.
+	 *
 	 * @return array<string, array{0: array<string, mixed>}>
 	 */
 	public function data_unknown_rules(): array {
@@ -161,6 +163,8 @@ class PolicyConfigurationTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Values outside the allowed range.
+	 *
 	 * @return array<string, array{0: array<string, mixed>}>
 	 */
 	public function data_out_of_range(): array {
@@ -184,6 +188,8 @@ class PolicyConfigurationTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Values that are not integers.
+	 *
 	 * @return array<string, array{0: array<string, mixed>}>
 	 */
 	public function data_non_integers(): array {
@@ -300,7 +306,7 @@ class PolicyConfigurationTest extends WP_UnitTestCase {
 	 */
 	private function uninstall(): void {
 		if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
-			define( 'WP_UNINSTALL_PLUGIN', 'revision-rotation/revision-rotation.php' );
+			define( 'WP_UNINSTALL_PLUGIN', 'revision-rotation/revision-rotation.php' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Core constant.
 		}
 
 		include dirname( __DIR__, 2 ) . '/uninstall.php';

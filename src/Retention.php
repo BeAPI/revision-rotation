@@ -33,7 +33,7 @@ final class Retention {
 		// Most recent first; on equal timestamps the highest ID is the latest insert.
 		$ordered = array();
 		foreach ( $revisions as $id => $timestamp ) {
-			$ordered[] = array( (int) $id, (int) $timestamp );
+			$ordered[] = array( $id, $timestamp );
 		}
 		usort( $ordered, static fn( array $a, array $b ): int => array( $b[1], $b[0] ) <=> array( $a[1], $a[0] ) );
 

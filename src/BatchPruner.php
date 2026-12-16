@@ -69,12 +69,15 @@ final class BatchPruner {
 		}
 
 		if ( '' === $this->post_type ) {
-			return (int) $wpdb->get_var( "SELECT COUNT(DISTINCT post_parent) FROM {$wpdb->posts} WHERE post_type = 'revision'" );
+			// Bulk maintenance query on the revisions themselves: no WordPress API covers it, and caching would serve stale counts.
+			return (int) $wpdb->get_var( "SELECT COUNT(DISTINCT post_parent) FROM {$wpdb->posts} WHERE post_type = 'revision'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		}
 
-		return (int) $wpdb->get_var(
+		return (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Same bulk query, scoped to one post type.
 			$wpdb->prepare(
-				"SELECT COUNT(DISTINCT r.post_parent) FROM {$wpdb->posts} r INNER JOIN {$wpdb->posts} p ON p.ID = r.post_parent WHERE r.post_type = 'revision' AND p.post_type = %s",
+				"SELECT COUNT(DISTINCT r.post_parent) FROM %i r INNER JOIN %i p ON p.ID = r.post_parent WHERE r.post_type = 'revision' AND p.post_type = %s",
+				$wpdb->posts,
+				$wpdb->posts,
 				$this->post_type
 			)
 		);
@@ -85,7 +88,7 @@ final class BatchPruner {
 	 *
 	 * @param callable|null $on_post Called after each visited post with its PruneResult or null.
 	 *
-	 * @return array<string, array<string, int|string>> Totals per post type, keyed by post type.
+	 * @return array<string, array{post_type: string, posts: int, revisions: int, kept: int, deleted: int, failed: int}> Totals per post type, keyed by post type.
 	 */
 	public function run( ?callable $on_post = null ): array {
 		$totals = array();
@@ -139,27 +142,31 @@ final class BatchPruner {
 		do {
 			if ( '' === $this->post_type ) {
 				$sql = $wpdb->prepare(
-					"SELECT DISTINCT post_parent FROM {$wpdb->posts} WHERE post_type = 'revision' AND post_parent > %d ORDER BY post_parent ASC LIMIT %d",
+					"SELECT DISTINCT post_parent FROM %i WHERE post_type = 'revision' AND post_parent > %d ORDER BY post_parent ASC LIMIT %d",
+					$wpdb->posts,
 					$cursor,
 					$this->batch_size
 				);
 			} else {
 				$sql = $wpdb->prepare(
-					"SELECT DISTINCT r.post_parent FROM {$wpdb->posts} r INNER JOIN {$wpdb->posts} p ON p.ID = r.post_parent WHERE r.post_type = 'revision' AND p.post_type = %s AND r.post_parent > %d ORDER BY r.post_parent ASC LIMIT %d",
+					"SELECT DISTINCT r.post_parent FROM %i r INNER JOIN %i p ON p.ID = r.post_parent WHERE r.post_type = 'revision' AND p.post_type = %s AND r.post_parent > %d ORDER BY r.post_parent ASC LIMIT %d",
+					$wpdb->posts,
+					$wpdb->posts,
 					$this->post_type,
 					$cursor,
 					$this->batch_size
 				);
 			}
 
-			$ids = array_map( 'intval', $wpdb->get_col( $sql ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared above.
+			$ids = array_map( 'intval', $wpdb->get_col( $sql ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Prepared above; keyset pagination over revisions, never cached.
 			foreach ( $ids as $id ) {
 				yield $id;
 			}
 
-			$cursor = empty( $ids ) ? $cursor : end( $ids );
+			$fetched = count( $ids );
+			$cursor  = 0 === $fetched ? $cursor : end( $ids );
 			// Releases the in-memory object cache filled by the batch on long runs.
 			wp_cache_flush_runtime();
-		} while ( count( $ids ) === $this->batch_size );
+		} while ( $fetched === $this->batch_size );
 	}
 }
