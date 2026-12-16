@@ -14,4 +14,4 @@
 - [x] 3.2 README: scheduled pruning, opt-out, system cron alternative
 
 ## 4. Close
-- [ ] 4.1 Archive this change once the pull request is merged
+- [x] 4.1 Archive this change once the pull request is merged

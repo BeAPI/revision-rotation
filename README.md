@@ -101,7 +101,7 @@ with `--url`.
 
 Behaviour is specified with [OpenSpec](https://github.com/Fission-AI/OpenSpec) in `openspec/`:
 requirements and GIVEN/WHEN/THEN scenarios per capability (`retention-policy`,
-`policy-configuration`, `revision-pruning`, `batch-pruning`, and `scheduled-pruning` while its change is open). Every scenario is covered by a
+`policy-configuration`, `revision-pruning`, `batch-pruning`, `scheduled-pruning`). Every scenario is covered by a
 PHPUnit test whose docblock carries `Scenario: <name>`; `ScenarioCoverageTest` fails when a
 scenario has no test or a test names an unknown scenario.
 
