@@ -216,6 +216,60 @@ class ScheduledPruningTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Scenario: Stale lock taken over by another run first
+	 */
+	public function test_stale_lock_taken_over_by_another_run_first(): void {
+		global $wpdb;
+
+		$this->configure( array( 'default' => array( 'keep_last' => 1 ) ) );
+		$parent_id = $this->parent_with_revisions( array( '-2 days', '-1 day' ) );
+		update_option( Scheduler::LOCK, time() - 11 * MINUTE_IN_SECONDS, false );
+		$other = time() + 1;
+
+		// Right before this run's takeover query, another run wins the takeover.
+		$raced = false;
+		add_filter(
+			'query',
+			static function ( string $query ) use ( &$raced, $wpdb, $other ): string {
+				if ( ! $raced && str_starts_with( ltrim( $query ), 'UPDATE' ) && str_contains( $query, Scheduler::LOCK ) ) {
+					$raced = true;
+					$wpdb->update( $wpdb->options, array( 'option_value' => (string) $other ), array( 'option_name' => Scheduler::LOCK ) );
+				}
+				return $query;
+			}
+		);
+
+		Scheduler::run();
+
+		$this->assertTrue( $raced, 'The takeover query was not reached.' );
+		$this->assertCount( 2, $this->stored( $parent_id ) );
+		wp_cache_delete( Scheduler::LOCK, 'options' );
+		$this->assertSame( $other, (int) get_option( Scheduler::LOCK ) );
+	}
+
+	/**
+	 * Scenario: Lock taken over during the run is kept
+	 */
+	public function test_lock_taken_over_during_the_run_is_kept(): void {
+		global $wpdb;
+
+		$this->configure( array( 'default' => array( 'keep_last' => 1 ) ) );
+		$this->parent_with_revisions( array( '-2 days', '-1 day' ) );
+		$other = time() + 1;
+		add_action(
+			'wp_delete_post_revision',
+			static function () use ( $wpdb, $other ): void {
+				$wpdb->update( $wpdb->options, array( 'option_value' => (string) $other ), array( 'option_name' => Scheduler::LOCK ) );
+			}
+		);
+
+		Scheduler::run();
+
+		wp_cache_delete( Scheduler::LOCK, 'options' );
+		$this->assertSame( $other, (int) get_option( Scheduler::LOCK ) );
+	}
+
+	/**
 	 * Scenario: Lock released when the run fails
 	 */
 	public function test_lock_released_when_the_run_fails(): void {
