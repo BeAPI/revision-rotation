@@ -1,0 +1,14 @@
+schema: spec-driven
+
+context: |
+  WordPress plugin, PHP 8.3+, WordPress 6.8+, single site and multisite.
+  Everything in this repository is written in English.
+  Deleting a revision is irreversible: every scenario that deletes must state what is kept.
+  Each scenario is covered by a PHPUnit test whose docblock carries "Scenario: <exact scenario name>";
+  tests/php/ScenarioCoverageTest.php fails when a scenario has no test.
+
+rules:
+  specs:
+    - Scenarios use GIVEN/WHEN/THEN with concrete dates and counts.
+  tasks:
+    - Archive the change once its pull request is merged.
