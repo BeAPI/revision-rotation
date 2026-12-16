@@ -23,4 +23,4 @@
 - [x] 5.3 `openspec validate --all --strict` in CI
 
 ## 6. Close
-- [ ] 6.1 Archive this change once the pull request is merged (`openspec archive add-revision-rotation`)
+- [x] 6.1 Archive this change once the pull request is merged (`openspec archive add-revision-rotation`)
