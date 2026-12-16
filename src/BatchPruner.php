@@ -22,12 +22,27 @@ final class BatchPruner {
 	public const COLUMNS = array( 'post_type', 'posts', 'revisions', 'kept', 'deleted', 'failed' );
 
 	/**
+	 * ID of the last parent post visited by run(), 0 before any.
+	 *
+	 * @var int
+	 */
+	private int $last_visited = 0;
+
+	/**
+	 * Whether the last run() visited every selected post.
+	 *
+	 * @var bool
+	 */
+	private bool $completed = false;
+
+	/**
 	 * Validates the selection.
 	 *
 	 * @param string $post_type  Restrict to one post type ('' = every managed post type).
 	 * @param int    $post_id    Restrict to one parent post (0 = all).
 	 * @param int    $batch_size Parent posts read per query.
 	 * @param bool   $dry_run    Report without deleting.
+	 * @param int    $after      Visit only parent posts with a higher ID (resume cursor).
 	 *
 	 * @throws InvalidArgumentException When the selection is invalid.
 	 */
@@ -36,6 +51,7 @@ final class BatchPruner {
 		private readonly int $post_id = 0,
 		private readonly int $batch_size = 100,
 		private readonly bool $dry_run = false,
+		private readonly int $after = 0,
 	) {
 		if ( $batch_size < 1 ) {
 			throw new InvalidArgumentException( 'The batch size must be a strictly positive integer.' );
@@ -86,41 +102,78 @@ final class BatchPruner {
 	/**
 	 * Prunes every selected post. Memory stays bounded: only totals per post type are kept.
 	 *
-	 * @param callable|null $on_post Called after each visited post with its PruneResult or null.
+	 * @param callable|null $on_post     Called after each visited post with its PruneResult or null.
+	 * @param callable|null $should_stop Called after each visited post; returning true ends the run.
 	 *
 	 * @return array<string, array{post_type: string, posts: int, revisions: int, kept: int, deleted: int, failed: int}> Totals per post type, keyed by post type.
 	 */
-	public function run( ?callable $on_post = null ): array {
-		$totals = array();
+	public function run( ?callable $on_post = null, ?callable $should_stop = null ): array {
+		$totals          = array();
+		$this->completed = false;
 
 		foreach ( $this->parents() as $parent_id ) {
-			$result = Pruner::prune_post( $parent_id, $this->dry_run );
+			$result             = Pruner::prune_post( $parent_id, $this->dry_run );
+			$this->last_visited = $parent_id;
 			if ( null !== $on_post ) {
 				$on_post( $result );
 			}
 
-			if ( null === $result ) {
-				continue;
+			if ( null !== $result ) {
+				$totals[ $result->post_type ] = $this->add( $totals[ $result->post_type ] ?? null, $result );
 			}
 
-			$row = $totals[ $result->post_type ] ?? array(
-				'post_type' => $result->post_type,
-				'posts'     => 0,
-				'revisions' => 0,
-				'kept'      => 0,
-				'deleted'   => 0,
-				'failed'    => 0,
-			);
-			++$row['posts'];
-			$row['revisions'] += count( $result->kept ) + count( $result->deleted ) + count( $result->failed );
-			$row['kept']      += count( $result->kept );
-			$row['deleted']   += count( $result->deleted );
-			$row['failed']    += count( $result->failed );
-
-			$totals[ $result->post_type ] = $row;
+			if ( null !== $should_stop && true === $should_stop() ) {
+				return $totals;
+			}
 		}
 
+		$this->completed = true;
+
 		return $totals;
+	}
+
+	/**
+	 * ID of the last parent post visited by run(), 0 before any.
+	 *
+	 * @return int
+	 */
+	public function last_visited(): int {
+		return $this->last_visited;
+	}
+
+	/**
+	 * Whether the last run() visited every selected post, rather than stopping early.
+	 *
+	 * @return bool
+	 */
+	public function completed(): bool {
+		return $this->completed;
+	}
+
+	/**
+	 * Adds a post result to the totals of its post type.
+	 *
+	 * @param array{post_type: string, posts: int, revisions: int, kept: int, deleted: int, failed: int}|null $row    Current totals, null for the first post of the type.
+	 * @param PruneResult                                                                                     $result Post result.
+	 *
+	 * @return array{post_type: string, posts: int, revisions: int, kept: int, deleted: int, failed: int}
+	 */
+	private function add( ?array $row, PruneResult $result ): array {
+		$row ??= array(
+			'post_type' => $result->post_type,
+			'posts'     => 0,
+			'revisions' => 0,
+			'kept'      => 0,
+			'deleted'   => 0,
+			'failed'    => 0,
+		);
+		++$row['posts'];
+		$row['revisions'] += count( $result->kept ) + count( $result->deleted ) + count( $result->failed );
+		$row['kept']      += count( $result->kept );
+		$row['deleted']   += count( $result->deleted );
+		$row['failed']    += count( $result->failed );
+
+		return $row;
 	}
 
 	/**
@@ -138,7 +191,7 @@ final class BatchPruner {
 			return;
 		}
 
-		$cursor = 0;
+		$cursor = $this->after;
 		do {
 			if ( '' === $this->post_type ) {
 				$sql = $wpdb->prepare(
