@@ -45,7 +45,7 @@ final class Policies {
 				$policy = Policy::from_array( $rules );
 			} catch ( InvalidArgumentException $exception ) {
 				// An invalid configuration must never delete anything: fall back to native behaviour, loudly.
-				_doing_it_wrong( __METHOD__, esc_html( sprintf( 'Invalid policy for post type "%s": %s', $post_type, $exception->getMessage() ) ), '0.1.0' );
+				_doing_it_wrong( __METHOD__, esc_html( sprintf( 'Invalid policy for post type %s: %s', $post_type, $exception->getMessage() ) ), '0.1.0' );
 				$policy = null;
 			}
 		}

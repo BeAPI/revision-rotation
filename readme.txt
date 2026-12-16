@@ -43,7 +43,7 @@ Deleted revisions cannot be restored: back up the database and run `wp revision-
 
 = Does it delete anything right after activation? =
 
-No. Without a policy the plugin leaves revisions to WordPress.
+No. Without a policy the plugin leaves revisions to WordPress. With a policy already configured, the first daily run happens one day after activation; pruning starts on the next save of each post or when you run the command.
 
 = Can I exclude a post type? =
 
