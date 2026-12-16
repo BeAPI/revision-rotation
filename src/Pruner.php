@@ -35,8 +35,13 @@ final class Pruner {
 		}
 
 		$revisions = self::revision_dates( $post->ID );
-		$kept      = Retention::select( $revisions, $policy, new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ), wp_timezone() );
-		$to_delete = array_values( array_diff( array_keys( $revisions ), $kept ) );
+
+		// Revisions without a usable date cannot be placed in time: keep them, outside the rotation.
+		$undated   = array_keys( array_filter( $revisions, static fn( ?int $timestamp ): bool => null === $timestamp ) );
+		$dated     = array_filter( $revisions, static fn( ?int $timestamp ): bool => null !== $timestamp );
+		$kept      = Retention::select( $dated, $policy, new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ), wp_timezone() );
+		$to_delete = array_values( array_diff( array_keys( $dated ), $kept ) );
+		$kept      = array_merge( $kept, $undated );
 
 		if ( $dry_run ) {
 			return new PruneResult( $post->ID, $post->post_type, $kept, $to_delete );
@@ -66,7 +71,7 @@ final class Pruner {
 	 *
 	 * @param int $post_id Parent post ID.
 	 *
-	 * @return array<int, int> Revision ID => creation timestamp (GMT).
+	 * @return array<int, int|null> Revision ID => creation timestamp (GMT), null when the date is invalid.
 	 */
 	private static function revision_dates( int $post_id ): array {
 		global $wpdb;
@@ -82,8 +87,8 @@ final class Pruner {
 		$revisions = array();
 		foreach ( (array) $rows as $row ) {
 			$timestamp = strtotime( $row->post_date_gmt . ' UTC' );
-			// A revision without a valid GMT date is treated as brand new: never deleted by age.
-			$revisions[ (int) $row->ID ] = false === $timestamp || $timestamp <= 0 ? time() : $timestamp;
+
+			$revisions[ (int) $row->ID ] = false === $timestamp || $timestamp <= 0 ? null : $timestamp;
 		}
 
 		return $revisions;

@@ -133,6 +133,23 @@ class PrunerTest extends WP_UnitTestCase {
 		$this->assertEqualSets( array( $autosave, $newest ), $this->stored( $post_id ) );
 	}
 
+	public function test_revisions_without_a_valid_date_are_kept_and_never_displace_the_newest(): void {
+		global $wpdb;
+
+		$this->configure( array( 'default' => array( 'keep_last' => 1 ) ) );
+		$post_id = self::factory()->post->create();
+		$broken  = $this->revision( $post_id, '-1 day' );
+		$old     = $this->revision( $post_id, '-30 days' );
+		$newest  = $this->revision( $post_id, '-1 hour' );
+		$wpdb->update( $wpdb->posts, array( 'post_date_gmt' => '0000-00-00 00:00:00' ), array( 'ID' => $broken ) );
+
+		$result = Pruner::prune_post( $post_id );
+
+		$this->assertSame( array( $newest, $broken ), $result->kept );
+		$this->assertSame( array( $old ), $result->deleted );
+		$this->assertEqualSets( array( $broken, $newest ), $this->stored( $post_id ) );
+	}
+
 	public function test_policy_follows_the_parent_post_type(): void {
 		$this->configure(
 			array(

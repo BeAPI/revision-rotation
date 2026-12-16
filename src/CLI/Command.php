@@ -87,6 +87,16 @@ final class Command extends \WP_CLI_Command {
 		}
 		$batch_size = (int) $batch_size;
 
+		if ( $post_id > 0 ) {
+			$post = get_post( $post_id );
+			if ( ! $post instanceof \WP_Post || 'revision' === $post->post_type ) {
+				WP_CLI::error( sprintf( 'Post %d does not exist.', $post_id ) );
+			}
+			if ( '' !== $post_type && $post_type !== $post->post_type ) {
+				WP_CLI::error( sprintf( 'Post %d is a "%s", not a "%s".', $post_id, $post->post_type, $post_type ) );
+			}
+		}
+
 		if ( '' !== $post_type && null === Policies::for_post_type( $post_type ) ) {
 			WP_CLI::error( sprintf( 'No retention policy applies to post type "%s".', $post_type ) );
 		}
