@@ -1,0 +1,24 @@
+{
+    "name": "beapi/revision-rotation",
+    "description": "Fine-grained WordPress revision retention: per post type limits and GFS-style tiered rotation.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "autoload": {
+        "psr-4": {
+            "BeAPI\\RevisionRotation\\": "src/"
+        }
+    },
+    "require": {
+        "php": ">=8.3"
+    },
+    "config": {
+        "platform": {
+            "php": "8.3.0"
+        },
+        "sort-packages": true
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.6",
+        "yoast/phpunit-polyfills": "^4.0"
+    }
+}
