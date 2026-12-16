@@ -8,6 +8,7 @@
 namespace BeAPI\RevisionRotation\Tests;
 
 use BeAPI\RevisionRotation\BatchPruner;
+use BeAPI\RevisionRotation\CLI\PruneArguments;
 use BeAPI\RevisionRotation\Tests\Support\RevisionFactory;
 use InvalidArgumentException;
 use WP_UnitTestCase;
@@ -122,6 +123,91 @@ class BatchPruningTest extends WP_UnitTestCase {
 
 		$this->expectException( InvalidArgumentException::class );
 		new BatchPruner( batch_size: 0 );
+	}
+
+	/**
+	 * Malformed `--post_id` values, as WP-CLI passes them.
+	 *
+	 * @return array<string, array{0: mixed}>
+	 */
+	public function malformed_post_ids(): array {
+		return array(
+			'empty'        => array( '' ),
+			'zero'         => array( '0' ),
+			'negative'     => array( '-5' ),
+			'non-numeric'  => array( 'abc' ),
+			'digits first' => array( '12abc' ),
+			'decimal'      => array( '1.5' ),
+			'bare flag'    => array( true ),
+		);
+	}
+
+	/**
+	 * Scenario: Malformed post ID
+	 *
+	 * @dataProvider malformed_post_ids
+	 *
+	 * @param mixed $post_id Raw `--post_id` value.
+	 */
+	public function test_malformed_post_id( mixed $post_id ): void {
+		$this->expectException( InvalidArgumentException::class );
+		PruneArguments::from_assoc_args( array( 'post_id' => $post_id ) );
+	}
+
+	/**
+	 * Malformed `--post_type` values, as WP-CLI passes them.
+	 *
+	 * @return array<string, array{0: mixed}>
+	 */
+	public function malformed_post_types(): array {
+		return array(
+			'empty'     => array( '' ),
+			'blank'     => array( '  ' ),
+			'bare flag' => array( true ),
+		);
+	}
+
+	/**
+	 * Scenario: Empty post type
+	 *
+	 * @dataProvider malformed_post_types
+	 *
+	 * @param mixed $post_type Raw `--post_type` value.
+	 */
+	public function test_empty_post_type( mixed $post_type ): void {
+		$this->expectException( InvalidArgumentException::class );
+		PruneArguments::from_assoc_args( array( 'post_type' => $post_type ) );
+	}
+
+	/**
+	 * Scenario: Batch size not an integer
+	 *
+	 * @testWith ["1.5"]
+	 *           ["1e3"]
+	 *           ["0"]
+	 *
+	 * @param string $batch_size Raw `--batch-size` value.
+	 */
+	public function test_batch_size_not_an_integer( string $batch_size ): void {
+		$this->expectException( InvalidArgumentException::class );
+		PruneArguments::from_assoc_args( array( 'batch-size' => $batch_size ) );
+	}
+
+	/**
+	 * Valid arguments are read as typed values, and absent ones select everything.
+	 */
+	public function test_valid_arguments_are_parsed(): void {
+		$arguments = PruneArguments::from_assoc_args(
+			array(
+				'post_type'  => 'page',
+				'post_id'    => '42',
+				'batch-size' => '200',
+			)
+		);
+		$defaults  = PruneArguments::from_assoc_args( array() );
+
+		$this->assertSame( array( 'page', 42, 200 ), array( $arguments->post_type, $arguments->post_id, $arguments->batch_size ) );
+		$this->assertSame( array( '', 0, 100 ), array( $defaults->post_type, $defaults->post_id, $defaults->batch_size ) );
 	}
 
 	/**

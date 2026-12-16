@@ -74,6 +74,12 @@ test.describe( 'wp revision-rotation prune', () => {
 		expect( unmanaged.status ).not.toBe( 0 );
 		expect( unmanaged.stderr ).toContain( 'No retention policy applies to post type page.' );
 		expect( batch.status ).not.toBe( 0 );
+
+		// An empty variable in a script (`--post_id=$ID`) must not widen the run to every post.
+		for ( const arg of [ '--post_id=', '--post_id=0', '--post_id=abc', '--post_type=' ] ) {
+			const result = wpCli( [ 'revision-rotation', 'prune', arg ] );
+			expect( result.status, arg ).not.toBe( 0 );
+		}
 		expect( seeded.counts() ).toEqual( before );
 	} );
 } );

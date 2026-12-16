@@ -35,10 +35,10 @@ final class Command extends \WP_CLI_Command {
 	 * ## OPTIONS
 	 *
 	 * [--post_type=<post-type>]
-	 * : Restrict to one post type.
+	 * : Restrict to one post type. An empty value is refused.
 	 *
 	 * [--post_id=<id>]
-	 * : Restrict to one parent post.
+	 * : Restrict to one parent post. Must be a strictly positive integer.
 	 *
 	 * [--batch-size=<size>]
 	 * : Number of parent posts read per batch.
@@ -77,21 +77,12 @@ final class Command extends \WP_CLI_Command {
 	 * @return void
 	 */
 	public function prune( array $args, array $assoc_args ): void {
-		$dry_run    = (bool) Utils\get_flag_value( $assoc_args, 'dry-run', false );
-		$batch_size = $assoc_args['batch-size'] ?? '100';
-		$format     = (string) ( $assoc_args['format'] ?? 'table' );
-
-		if ( ! is_numeric( $batch_size ) ) {
-			WP_CLI::error( '--batch-size must be a strictly positive integer.' );
-		}
+		$dry_run = (bool) Utils\get_flag_value( $assoc_args, 'dry-run', false );
+		$format  = (string) ( $assoc_args['format'] ?? 'table' );
 
 		try {
-			$pruner = new BatchPruner(
-				(string) ( $assoc_args['post_type'] ?? '' ),
-				(int) ( $assoc_args['post_id'] ?? 0 ),
-				(int) $batch_size,
-				$dry_run
-			);
+			$arguments = PruneArguments::from_assoc_args( $assoc_args );
+			$pruner    = new BatchPruner( $arguments->post_type, $arguments->post_id, $arguments->batch_size, $dry_run );
 		} catch ( InvalidArgumentException $exception ) {
 			WP_CLI::error( $exception->getMessage() );
 			return;
