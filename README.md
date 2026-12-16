@@ -136,4 +136,5 @@ Revisit the matrix when the minimum WordPress or PHP version changes.
 
 ## License
 
-GPL-2.0-or-later.
+Revision Rotation is free software, released under the GNU General Public License version 2
+or (at your option) any later version (`GPL-2.0-or-later`), like WordPress itself. See [LICENSE](LICENSE).

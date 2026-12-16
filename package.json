@@ -1,6 +1,7 @@
 {
   "name": "revision-rotation",
   "private": true,
+  "license": "GPL-2.0-or-later",
   "scripts": {
     "env:start": "wp-env start",
     "env:start-tests": "wp-env start --xdebug=coverage --config=./.wp-env.test.json",
