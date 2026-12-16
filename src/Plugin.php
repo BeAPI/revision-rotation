@@ -32,6 +32,8 @@ final class Plugin {
 
 		add_filter( 'wp_revisions_to_keep', array( self::class, 'filter_revisions_to_keep' ), 20, 2 );
 		add_action( '_wp_put_post_revision', array( self::class, 'on_revision_saved' ) );
+		add_action( 'init', array( Scheduler::class, 'schedule' ) );
+		add_action( Scheduler::HOOK, array( Scheduler::class, 'run' ) );
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			\WP_CLI::add_command( 'revision-rotation', CLI\Command::class );
@@ -44,13 +46,15 @@ final class Plugin {
 	 *
 	 * Revisions disabled (0) stay disabled: the plugin never re-enables them.
 	 *
-	 * @param int      $num  Number of revisions to keep (-1 = unlimited).
-	 * @param \WP_Post $post Post being saved.
+	 * Arguments are checked rather than trusted: any code can apply this filter.
 	 *
-	 * @return int
+	 * @param mixed $num  Number of revisions to keep (-1 = unlimited).
+	 * @param mixed $post Post being saved.
+	 *
+	 * @return mixed
 	 */
 	public static function filter_revisions_to_keep( $num, $post ) {
-		if ( 0 === (int) $num || ! $post instanceof \WP_Post ) {
+		if ( ! is_numeric( $num ) || 0 === (int) $num || ! $post instanceof \WP_Post ) {
 			return $num;
 		}
 
@@ -60,16 +64,20 @@ final class Plugin {
 	/**
 	 * Prunes the parent post right after a new revision is stored.
 	 *
-	 * @param int $revision_id New revision ID.
+	 * @param mixed $revision_id New revision ID (an integer when fired by core).
 	 *
 	 * @return void
 	 */
 	public static function on_revision_saved( $revision_id ): void {
-		$revision = get_post( (int) $revision_id );
-		if ( ! $revision instanceof \WP_Post || wp_is_post_autosave( $revision ) ) {
+		if ( ! is_numeric( $revision_id ) ) {
 			return;
 		}
 
-		Pruner::prune_post( (int) $revision->post_parent );
+		$revision = get_post( (int) $revision_id );
+		if ( ! $revision instanceof \WP_Post || false !== wp_is_post_autosave( $revision ) ) {
+			return;
+		}
+
+		Pruner::prune_post( $revision->post_parent );
 	}
 }

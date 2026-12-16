@@ -9,21 +9,56 @@
         }
     },
     "require": {
-        "php": ">=8.3"
+        "php": ">=8.3",
+        "ext-ctype": "*"
     },
     "config": {
         "platform": {
             "php": "8.3.0"
         },
-        "sort-packages": true
+        "sort-packages": true,
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true,
+            "phpstan/extension-installer": true
+        }
     },
     "require-dev": {
+        "dealerdirect/phpcodesniffer-composer-installer": "v1.2.1",
+        "php-stubs/wordpress-stubs": "v6.8.3",
+        "php-stubs/wp-cli-stubs": "v2.12.0",
+        "phpcompatibility/phpcompatibility-wp": "2.1.8",
+        "phpstan/extension-installer": "1.4.4",
+        "phpstan/phpstan": "2.4.0",
         "phpunit/phpunit": "^9.6",
+        "psalm/phar": "7.42.0",
+        "szepeviktor/phpstan-wordpress": "v2.0.5",
+        "wp-coding-standards/wpcs": "3.4.1",
         "yoast/phpunit-polyfills": "^4.0"
     },
     "autoload-dev": {
         "psr-4": {
             "BeAPI\\RevisionRotation\\Tests\\": "tests/php/"
         }
+    },
+    "scripts": {
+        "cs": "phpcs",
+        "cb": "phpcbf",
+        "phpstan": "phpstan analyse --memory-limit=1G",
+        "psalm": "psalm.phar --no-progress",
+        "psalm:taint": "psalm.phar --no-progress --taint-analysis",
+        "qa": [
+            "@cs",
+            "@phpstan",
+            "@psalm",
+            "@psalm:taint"
+        ]
+    },
+    "scripts-descriptions": {
+        "cs": "Check coding standards (WPCS, PHPCompatibilityWP).",
+        "cb": "Fix coding standards violations that can be fixed automatically.",
+        "phpstan": "Run PHPStan static analysis.",
+        "psalm": "Run Psalm static analysis.",
+        "psalm:taint": "Run Psalm taint analysis (security).",
+        "qa": "Run every quality check."
     }
 }

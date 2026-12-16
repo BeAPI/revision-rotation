@@ -1,0 +1,44 @@
+<?xml version="1.0"?>
+<psalm
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns="https://getpsalm.org/schema/config"
+	xsi:schemaLocation="https://getpsalm.org/schema/config vendor/psalm/phar/config.xsd"
+	errorLevel="1"
+	phpVersion="8.3"
+	cacheDirectory=".cache/psalm"
+	findUnusedBaselineEntry="true"
+	findUnusedCode="false"
+>
+	<projectFiles>
+		<file name="revision-rotation.php"/>
+		<file name="uninstall.php"/>
+		<directory name="src"/>
+		<ignoreFiles>
+			<directory name="vendor"/>
+		</ignoreFiles>
+	</projectFiles>
+
+	<!-- WordPress and WP-CLI APIs, same stubs as PHPStan. The PHPStan extension bootstrap declares the core constants. -->
+	<stubs>
+		<file name="vendor/szepeviktor/phpstan-wordpress/bootstrap.php"/>
+		<file name="vendor/php-stubs/wordpress-stubs/wordpress-stubs.php" preloadClasses="true"/>
+		<file name="vendor/php-stubs/wp-cli-stubs/wp-cli-stubs.php"/>
+		<file name="vendor/php-stubs/wp-cli-stubs/wp-cli-tools-stubs.php"/>
+	</stubs>
+
+	<globals>
+		<var name="wpdb" type="\wpdb"/>
+	</globals>
+
+	<issueHandlers>
+		<!-- Options, filters and $wpdb rows are mixed by nature and narrowed right after
+		     reading; PHPStan level 9 already rejects any use of them before narrowing. -->
+		<MixedAssignment errorLevel="suppress"/>
+		<!-- Docblock defects inside the third-party stubs are not ours to fix. -->
+		<InvalidDocblock>
+			<errorLevel type="suppress">
+				<directory name="vendor"/>
+			</errorLevel>
+		</InvalidDocblock>
+	</issueHandlers>
+</psalm>

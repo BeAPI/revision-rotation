@@ -8,6 +8,7 @@
 namespace BeAPI\RevisionRotation\CLI;
 
 use BeAPI\RevisionRotation\BatchPruner;
+use cli\progress\Bar;
 use InvalidArgumentException;
 use WP_CLI;
 use WP_CLI\Utils;
@@ -70,15 +71,15 @@ final class Command extends \WP_CLI_Command {
 	 *     +-----------+-------+-----------+------+---------+--------+
 	 *     Success: Dry run: 1318 revision(s) would be deleted.
 	 *
-	 * @param string[]             $args       Positional arguments (unused).
-	 * @param array<string, mixed> $assoc_args Associative arguments.
+	 * @param string[]                   $args       Positional arguments (unused).
+	 * @param array<string, bool|string> $assoc_args Associative arguments.
 	 *
 	 * @return void
 	 */
 	public function prune( array $args, array $assoc_args ): void {
 		$dry_run    = (bool) Utils\get_flag_value( $assoc_args, 'dry-run', false );
-		$batch_size = Utils\get_flag_value( $assoc_args, 'batch-size', 100 );
-		$format     = (string) Utils\get_flag_value( $assoc_args, 'format', 'table' );
+		$batch_size = $assoc_args['batch-size'] ?? '100';
+		$format     = (string) ( $assoc_args['format'] ?? 'table' );
 
 		if ( ! is_numeric( $batch_size ) ) {
 			WP_CLI::error( '--batch-size must be a strictly positive integer.' );
@@ -86,17 +87,20 @@ final class Command extends \WP_CLI_Command {
 
 		try {
 			$pruner = new BatchPruner(
-				(string) Utils\get_flag_value( $assoc_args, 'post_type', '' ),
-				(int) Utils\get_flag_value( $assoc_args, 'post_id', 0 ),
+				(string) ( $assoc_args['post_type'] ?? '' ),
+				(int) ( $assoc_args['post_id'] ?? 0 ),
 				(int) $batch_size,
 				$dry_run
 			);
 		} catch ( InvalidArgumentException $exception ) {
 			WP_CLI::error( $exception->getMessage() );
+			return;
 		}
 
 		// Keep machine-readable output clean: progress only with the table format.
 		$progress = 'table' === $format ? Utils\make_progress_bar( $dry_run ? 'Simulating' : 'Pruning', $pruner->count() ) : null;
+		// make_progress_bar() returns a NoOp when the output is not a terminal: nothing to tick then.
+		$progress = $progress instanceof Bar ? $progress : null;
 		$totals   = $pruner->run( static fn() => $progress?->tick() );
 		$progress?->finish();
 

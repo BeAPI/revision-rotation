@@ -9,3 +9,6 @@
 /phpunit.xml.dist export-ignore
 /openspec export-ignore
 /phpunit-multisite.xml.dist export-ignore
+/phpcs.xml.dist export-ignore
+/phpstan.neon.dist export-ignore
+/psalm.xml.dist export-ignore

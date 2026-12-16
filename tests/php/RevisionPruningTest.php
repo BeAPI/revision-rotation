@@ -175,7 +175,7 @@ class RevisionPruningTest extends WP_UnitTestCase {
 
 		$this->assertSame( 2, $action->get_call_count() );
 		$this->assertEqualSets( array( $older, $old ), array_map( static fn( array $args ): int => (int) $args[0], $action->get_args() ) );
-		$this->assertSame( array(), get_metadata( 'post', $older, 'footnotes' ) );
+		$this->assertSame( array(), get_metadata( 'post', $older, 'footnotes', false ) );
 	}
 
 	/**

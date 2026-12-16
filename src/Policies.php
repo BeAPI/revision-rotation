@@ -37,16 +37,10 @@ final class Policies {
 	 * @return Policy|null
 	 */
 	public static function for_post_type( string $post_type ): ?Policy {
-		$config = get_option( self::OPTION, array() );
-		$config = is_array( $config ) ? $config : array();
-
-		$rules = $config['default'] ?? null;
-		if ( isset( $config['post_types'] ) && is_array( $config['post_types'] ) && array_key_exists( $post_type, $config['post_types'] ) ) {
-			$rules = $config['post_types'][ $post_type ];
-		}
+		$rules = self::rules( $post_type );
 
 		$policy = null;
-		if ( is_array( $rules ) ) {
+		if ( null !== $rules ) {
 			try {
 				$policy = Policy::from_array( $rules );
 			} catch ( InvalidArgumentException $exception ) {
@@ -64,8 +58,27 @@ final class Policies {
 		 * @param Policy|null $policy    Policy resolved from the option.
 		 * @param string      $post_type Post type name.
 		 */
-		$policy = apply_filters( 'revision_rotation_policy', $policy, $post_type );
+		$filtered = apply_filters( 'revision_rotation_policy', $policy, $post_type );
 
-		return $policy instanceof Policy ? $policy : null;
+		return $filtered instanceof Policy ? $filtered : null;
+	}
+
+	/**
+	 * Reads the raw rules of a post type from the option: its own entry, else the default.
+	 *
+	 * @param string $post_type Post type name.
+	 *
+	 * @return array<mixed>|null Null when no rules apply, or when the post type entry is not an array (false = native).
+	 */
+	private static function rules( string $post_type ): ?array {
+		$option = get_option( self::OPTION, array() );
+		if ( ! is_array( $option ) ) {
+			return null;
+		}
+
+		$post_types = $option['post_types'] ?? array();
+		$rules      = is_array( $post_types ) && array_key_exists( $post_type, $post_types ) ? $post_types[ $post_type ] : ( $option['default'] ?? null );
+
+		return is_array( $rules ) ? $rules : null;
 	}
 }

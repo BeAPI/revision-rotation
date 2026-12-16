@@ -71,7 +71,7 @@ final class Policy {
 	 *
 	 * Unknown keys are rejected so that a typo never silently widens deletion.
 	 *
-	 * @param array<string, mixed> $config Rule name => non-negative integer.
+	 * @param array<mixed> $config Rule name => non-negative integer.
 	 *
 	 * @return self
 	 *

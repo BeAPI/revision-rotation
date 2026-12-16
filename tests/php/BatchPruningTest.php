@@ -214,4 +214,65 @@ class BatchPruningTest extends WP_UnitTestCase {
 		$this->assertSame( 0, $totals['post']['deleted'] );
 		$this->assertCount( 3, $this->stored( $post_id ) );
 	}
+
+	/**
+	 * Creates three posts with two revisions each, in ascending ID order.
+	 *
+	 * @return int[] Parent IDs.
+	 */
+	private function three_parents(): array {
+		$this->configure( array( 'default' => array( 'keep_last' => 1 ) ) );
+
+		return array(
+			$this->parent_with_revisions( 'post', array( '-2 days', '-1 day' ) ),
+			$this->parent_with_revisions( 'post', array( '-2 days', '-1 day' ) ),
+			$this->parent_with_revisions( 'post', array( '-2 days', '-1 day' ) ),
+		);
+	}
+
+	/**
+	 * Scenario: Start after a cursor
+	 */
+	public function test_start_after_a_cursor(): void {
+		$parents = $this->three_parents();
+		$visited = array();
+
+		( new BatchPruner( after: $parents[0] ) )->run(
+			static function ( $result ) use ( &$visited ): void {
+				$visited[] = $result->post_id;
+			}
+		);
+
+		$this->assertSame( array( $parents[1], $parents[2] ), $visited );
+		$this->assertCount( 2, $this->stored( $parents[0] ) );
+	}
+
+	/**
+	 * Scenario: Stop condition ends the run early
+	 */
+	public function test_stop_condition_ends_the_run_early(): void {
+		$parents = $this->three_parents();
+		$pruner  = new BatchPruner();
+
+		$totals = $pruner->run( null, '__return_true' );
+
+		$this->assertSame( 1, $totals['post']['posts'] );
+		$this->assertCount( 1, $this->stored( $parents[0] ) );
+		$this->assertCount( 2, $this->stored( $parents[1] ) );
+		$this->assertSame( $parents[0], $pruner->last_visited() );
+		$this->assertFalse( $pruner->completed() );
+	}
+
+	/**
+	 * Scenario: Pass reaches the end
+	 */
+	public function test_pass_reaches_the_end(): void {
+		$parents = $this->three_parents();
+		$pruner  = new BatchPruner();
+
+		$pruner->run();
+
+		$this->assertTrue( $pruner->completed() );
+		$this->assertSame( $parents[2], $pruner->last_visited() );
+	}
 }
