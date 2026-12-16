@@ -40,4 +40,6 @@ if ( ! class_exists( Plugin::class ) ) {
 	require_once $revision_rotation_autoload;
 }
 
+register_deactivation_hook( __FILE__, array( Scheduler::class, 'unschedule' ) );
+
 Plugin::boot();

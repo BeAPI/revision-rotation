@@ -32,6 +32,8 @@ final class Plugin {
 
 		add_filter( 'wp_revisions_to_keep', array( self::class, 'filter_revisions_to_keep' ), 20, 2 );
 		add_action( '_wp_put_post_revision', array( self::class, 'on_revision_saved' ) );
+		add_action( 'init', array( Scheduler::class, 'schedule' ) );
+		add_action( Scheduler::HOOK, array( Scheduler::class, 'run' ) );
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			\WP_CLI::add_command( 'revision-rotation', CLI\Command::class );
