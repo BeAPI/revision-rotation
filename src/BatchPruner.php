@@ -60,15 +60,15 @@ final class BatchPruner {
 		if ( $post_id > 0 ) {
 			$post = get_post( $post_id );
 			if ( ! $post instanceof \WP_Post || 'revision' === $post->post_type ) {
-				throw new InvalidArgumentException( sprintf( 'Post %d does not exist.', $post_id ) );
+				throw new InvalidArgumentException( esc_html( sprintf( 'Post %d does not exist.', $post_id ) ) );
 			}
 			if ( '' !== $post_type && $post_type !== $post->post_type ) {
-				throw new InvalidArgumentException( sprintf( 'Post %d is a "%s", not a "%s".', $post_id, $post->post_type, $post_type ) );
+				throw new InvalidArgumentException( esc_html( sprintf( 'Post %d is a %s, not a %s.', $post_id, $post->post_type, $post_type ) ) );
 			}
 		}
 
 		if ( '' !== $post_type && null === Policies::for_post_type( $post_type ) ) {
-			throw new InvalidArgumentException( sprintf( 'No retention policy applies to post type "%s".', $post_type ) );
+			throw new InvalidArgumentException( esc_html( sprintf( 'No retention policy applies to post type %s.', $post_type ) ) );
 		}
 	}
 

@@ -25,9 +25,6 @@
 	<rule ref="WordPress">
 		<!-- Classes follow PSR-4 file names (src/Pruner.php), not class-pruner.php. -->
 		<exclude name="WordPress.Files.FileName"/>
-		<!-- Exception messages are not HTML output: WP-CLI prints them as plain text and
-		     _doing_it_wrong() runs them through wp_kses() before display. -->
-		<exclude name="WordPress.Security.EscapeOutput.ExceptionNotEscaped"/>
 	</rule>
 
 	<rule ref="WordPress.WP.I18n">

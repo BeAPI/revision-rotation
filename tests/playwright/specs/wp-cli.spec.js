@@ -72,7 +72,7 @@ test.describe( 'wp revision-rotation prune', () => {
 		const batch = wpCli( [ 'revision-rotation', 'prune', '--batch-size=0' ] );
 
 		expect( unmanaged.status ).not.toBe( 0 );
-		expect( unmanaged.stderr ).toContain( 'No retention policy applies to post type "page".' );
+		expect( unmanaged.stderr ).toContain( 'No retention policy applies to post type page.' );
 		expect( batch.status ).not.toBe( 0 );
 		expect( seeded.counts() ).toEqual( before );
 	} );
