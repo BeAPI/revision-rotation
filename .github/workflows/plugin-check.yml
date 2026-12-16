@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow
+
+name: Plugin Check
+
+on: # yamllint disable-line rule:truthy
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  plugin-check:
+    # Checks the distributed package (export-ignore applied, production autoloader only),
+    # as WordPress.org would receive it.
+    name: Plugin Check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # Checked out in a sub-directory: the action merges its settings into the
+      # .wp-env.json of the working directory, which must not be the plugin's own.
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          path: source
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Build the distributed package
+        run: |
+          mkdir -p build/revision-rotation
+          git -C source archive HEAD | tar -x -C build/revision-rotation
+          composer install --working-dir=build/revision-rotation --no-dev --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Run Plugin Check
+        uses: wordpress/plugin-check-action@v1
+        with:
+          build-dir: ./build/revision-rotation
+          include-experimental: true

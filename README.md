@@ -147,6 +147,11 @@ composer qa           # All of the above, as in CI
 
 Psalm needs PHP 8.3.16 or newer to run (the plugin itself supports any PHP 8.3).
 
+[Plugin Check](https://wordpress.org/plugins/plugin-check/) runs in CI on the distributed
+package (`git archive` plus `composer install --no-dev`), experimental checks included. The
+WordPress.org metadata lives in `readme.txt`: keep `Stable tag` equal to the plugin `Version`
+and `Tested up to` on the latest WordPress release.
+
 ### Support matrix and tooling choices
 
 Verified on 2026-12-16.

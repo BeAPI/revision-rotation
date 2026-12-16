@@ -75,7 +75,12 @@ final class Scheduler {
 			return;
 		}
 
-		if ( ! self::has_policy() || ! self::lock() ) {
+		if ( ! self::has_policy() ) {
+			return;
+		}
+
+		$lock = self::lock();
+		if ( null === $lock ) {
 			return;
 		}
 
@@ -101,7 +106,7 @@ final class Scheduler {
 			 */
 			do_action( 'revision_rotation_scheduled_run', $totals, $pruner->completed() );
 		} finally {
-			delete_option( self::LOCK );
+			self::unlock( $lock );
 		}
 	}
 
@@ -125,12 +130,14 @@ final class Scheduler {
 	/**
 	 * Takes the per-site lock, or takes over a stale one.
 	 *
-	 * INSERT IGNORE creates the row for one run only, as WP_Upgrader::create_lock()
-	 * does: add_option() is not atomic, its ON DUPLICATE KEY UPDATE lets two runs win.
+	 * Both steps are atomic in the database, as in WP_Upgrader::create_lock():
+	 * INSERT IGNORE creates the row for one run only (add_option() would not: its
+	 * ON DUPLICATE KEY UPDATE lets two runs win), and a stale lock is replaced
+	 * with a compare-and-swap UPDATE that only one run can win.
 	 *
-	 * @return bool Whether this run holds the lock.
+	 * @return int|null The value written, which identifies this run's lock, or null when another run holds it.
 	 */
-	private static function lock(): bool {
+	private static function lock(): ?int {
 		global $wpdb;
 
 		$now = time();
@@ -141,11 +148,11 @@ final class Scheduler {
 			$now
 		);
 		if ( null === $sql ) {
-			return false;
+			return null;
 		}
 
 		if ( 1 === $wpdb->query( $sql ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Prepared above; atomic lock, no API offers it.
-			return true;
+			return $now;
 		}
 
 		// The row exists: another run holds it, unless that run died more than LOCK_TIMEOUT ago.
@@ -153,13 +160,47 @@ final class Scheduler {
 		$taken = $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- See above.
 			$wpdb->prepare( 'SELECT option_value FROM %i WHERE option_name = %s', $wpdb->options, self::LOCK )
 		);
-		if ( is_numeric( $taken ) && (int) $taken > $now - self::LOCK_TIMEOUT ) {
-			return false;
+		if ( null === $taken || ( is_numeric( $taken ) && (int) $taken > $now - self::LOCK_TIMEOUT ) ) {
+			return null;
 		}
 
-		update_option( self::LOCK, $now, false );
+		$sql = $wpdb->prepare(
+			'UPDATE %i SET option_value = %d WHERE option_name = %s AND option_value = %s',
+			$wpdb->options,
+			$now,
+			self::LOCK,
+			$taken
+		);
+		if ( null === $sql ) {
+			return null;
+		}
 
-		return true;
+		$won = 1 === $wpdb->query( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Prepared above; compare-and-swap, no API offers it.
+		wp_cache_delete( self::LOCK, 'options' );
+
+		return $won ? $now : null;
+	}
+
+	/**
+	 * Releases the lock, unless another run took it over in the meantime.
+	 *
+	 * @param int $lock Value written by lock().
+	 *
+	 * @return void
+	 */
+	private static function unlock( int $lock ): void {
+		global $wpdb;
+
+		$sql = $wpdb->prepare(
+			'DELETE FROM %i WHERE option_name = %s AND option_value = %s',
+			$wpdb->options,
+			self::LOCK,
+			(string) $lock
+		);
+		if ( null !== $sql ) {
+			$wpdb->query( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Prepared above; conditional delete, no API offers it.
+		}
+		wp_cache_delete( self::LOCK, 'options' );
 	}
 
 	/**
