@@ -41,11 +41,14 @@ final class Scheduler {
 	 * that lost the event gets it back. wp_next_scheduled() reads the autoloaded
 	 * cron option, so the check costs no query.
 	 *
+	 * The first run is one day away: activating the plugin, or saving a policy
+	 * right after, never deletes revisions at once and leaves time for a dry run.
+	 *
 	 * @return void
 	 */
 	public static function schedule(): void {
 		if ( false === wp_next_scheduled( self::HOOK ) ) {
-			wp_schedule_event( time(), 'daily', self::HOOK );
+			wp_schedule_event( time() + DAY_IN_SECONDS, 'daily', self::HOOK );
 		}
 	}
 

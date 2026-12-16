@@ -80,13 +80,13 @@ final class Policy {
 	public static function from_array( array $config ): self {
 		$unknown = array_diff( array_keys( $config ), self::RULES );
 		if ( ! empty( $unknown ) ) {
-			throw new InvalidArgumentException( sprintf( 'Unknown retention rule(s): %s.', implode( ', ', $unknown ) ) );
+			throw new InvalidArgumentException( esc_html( sprintf( 'Unknown retention rule(s): %s.', implode( ', ', $unknown ) ) ) );
 		}
 
 		$values = array();
 		foreach ( $config as $rule => $value ) {
 			if ( ! is_int( $value ) && ! ( is_string( $value ) && ctype_digit( $value ) ) ) {
-				throw new InvalidArgumentException( sprintf( 'Retention rule %s must be an integer.', $rule ) );
+				throw new InvalidArgumentException( esc_html( sprintf( 'Retention rule %s must be an integer.', $rule ) ) );
 			}
 			$values[ $rule ] = (int) $value;
 		}
