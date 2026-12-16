@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow
+
+name: Code quality
+
+on: # yamllint disable-line rule:truthy
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+  pull_request:
+    paths:
+      - '**/*.php'
+      - 'composer.json'
+      - 'composer.lock'
+      - 'phpcs.xml.dist'
+      - 'phpstan.neon.dist'
+      - 'psalm.xml.dist'
+      - '.github/workflows/quality.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    # No WordPress needed: static tools run against the WordPress 6.8 stubs (minimum supported version).
+    name: ${{ matrix.tool.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        tool:
+          - { name: 'PHPCS', script: 'cs' }
+          - { name: 'PHPStan', script: 'phpstan' }
+          - { name: 'Psalm', script: 'psalm' }
+          - { name: 'Psalm taint analysis', script: 'psalm:taint' }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Run ${{ matrix.tool.name }}
+        run: composer ${{ matrix.tool.script }}
