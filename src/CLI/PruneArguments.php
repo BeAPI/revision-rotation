@@ -85,8 +85,10 @@ final class PruneArguments {
 			return null;
 		}
 
-		$int = filter_var( $value, FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1 ) ) );
+		// Digits only: the cast cannot go negative, and an overflow saturates to
+		// PHP_INT_MAX, an ID that no post has.
+		$int = (int) $value;
 
-		return false === $int ? null : $int;
+		return $int > 0 ? $int : null;
 	}
 }
