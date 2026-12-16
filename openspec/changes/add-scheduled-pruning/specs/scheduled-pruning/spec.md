@@ -94,9 +94,10 @@ Each run SHALL fire `revision_rotation_scheduled_run` with the totals per post t
 - **THEN** the action receives totals showing 2 deleted revisions for `post` and a completed pass
 
 ### Requirement: Uninstall removes scheduling state
-Uninstalling the plugin SHALL delete the `revision_rotation_cursor` and `revision_rotation_lock` options on every site.
+Uninstalling the plugin SHALL delete the `revision_rotation_cursor` and `revision_rotation_lock` options and the `revision_rotation_scheduled_prune` event on every site.
 
 #### Scenario: Uninstall removes the cursor and the lock
-- **GIVEN** a saved cursor and a lock
+- **GIVEN** a saved cursor, a lock and a scheduled event
 - **WHEN** the plugin is uninstalled
 - **THEN** neither option exists
+- **AND** no `revision_rotation_scheduled_prune` event remains

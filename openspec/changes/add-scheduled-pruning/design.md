@@ -7,6 +7,8 @@
   This covers activation, network activation (each site schedules itself the first time it loads),
   and a cron array that lost the event. Removed on deactivation for the current site.
 - Hook `init` rather than an activation hook only, because network activation does not run per site.
+- The follow-up of an unfinished pass is a single event on the same hook, five minutes later.
+- Uninstall clears the event on every site: after a network deactivation, other sites still hold it.
 
 ## Resumable runs
 
@@ -20,9 +22,11 @@
 
 ## Lock
 
-- `add_option( 'revision_rotation_lock', <expiry>, '', false )` is atomic on the options primary key:
-  only one run can create it. The value is an expiry timestamp; a lock older than 10 minutes is
-  considered stale (PHP fatal, killed worker) and taken over.
+- `INSERT IGNORE` of the `revision_rotation_lock` option, as `WP_Upgrader::create_lock()` does:
+  only one run can create the row. `add_option()` is not usable here, its
+  `ON DUPLICATE KEY UPDATE` lets two concurrent runs both succeed.
+- The value is the time the lock was taken. A lock older than 10 minutes is considered stale
+  (PHP fatal, killed worker) and taken over.
 - Released in `finally`, so an exception still frees it.
 
 ## Opt-out and cost on unconfigured sites
