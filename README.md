@@ -71,6 +71,8 @@ reported with `_doing_it_wrong()`: it never deletes anything.
 - **On save**: each new revision prunes the revisions of its parent post.
 - **Every day**: a WP-Cron event (`revision_rotation_scheduled_prune`) applies the policies to
   content nobody edits anymore, so that revisions leaving a retention window are deleted.
+  The first run happens one day after activation: activating the plugin deletes nothing at
+  once, which leaves time for `wp revision-rotation prune --dry-run`.
 - **On demand**: `wp revision-rotation prune` applies the policies to existing content.
 
 The daily run is bounded: it stops after 20 seconds (filter `revision_rotation_time_budget`),
@@ -134,6 +136,21 @@ npm run env:start-tests
 npm run test:php -- --coverage-html=coverage/ --coverage-text
 ```
 
+End-to-end tests (Playwright, on the same test site):
+
+```bash
+npx playwright install chromium
+npm run env:start-ci
+npm run test:e2e            # Headless
+npm run test:e2e-ui         # Playwright UI mode
+```
+
+Before each test, the WP-CLI command `wp revision-rotation-e2e seed` (a must-use plugin mapped
+from `tests/playwright/mu-plugins/`, test site only) wipes posts, pages and the plugin options,
+then creates 3 posts and 3 pages with 200 revisions each, one per day. The specs cover plugin
+activation and deactivation from the Plugins screen, saving in the block editor, the
+`wp revision-rotation prune` command and the daily cron event.
+
 Code quality (no WordPress install needed):
 
 ```bash
@@ -168,6 +185,7 @@ Verified on 2026-12-16.
 | PHPStan | 2.4.0, level 9 + `szepeviktor/phpstan-wordpress` | Level 9 rejects any use of a `mixed` value before narrowing. Level 10 only adds noise on WordPress globals and filters. |
 | Psalm | 7.42.0 (`psalm/phar`), level 1 + taint analysis | The PHAR keeps Psalm's dependencies out of the project. Taint analysis is what Psalm adds over PHPStan. `MixedAssignment` is suppressed, the rest of level 1 applies. |
 | WordPress stubs | `php-stubs/wordpress-stubs` 6.8.3, `php-stubs/wp-cli-stubs` 2.12.0 | Static analysis runs against the minimum supported WordPress, so a newer API is reported. |
+| Playwright | `@playwright/test` 1.66.0 + `@wordpress/e2e-test-utils-playwright` 3.5.1 | Direct runner, no `@wordpress/scripts`: the plugin has no JavaScript build to share it with. Same WordPress matrix as PHPUnit. |
 | JavaScript build | None | The plugin ships no JavaScript. |
 
 Revisit the matrix when the minimum WordPress or PHP version changes.

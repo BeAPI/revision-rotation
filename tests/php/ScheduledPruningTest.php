@@ -77,11 +77,14 @@ class ScheduledPruningTest extends WP_UnitTestCase {
 	public function test_missing_event_is_scheduled(): void {
 		$this->assertNotFalse( has_action( 'init', array( Scheduler::class, 'schedule' ) ) );
 
+		$before = time();
 		Scheduler::schedule();
 
 		$events = $this->events();
 		$this->assertCount( 1, $events );
 		$this->assertSame( 'daily', $events[0][1] );
+		$this->assertGreaterThanOrEqual( $before + DAY_IN_SECONDS, $events[0][0] );
+		$this->assertLessThanOrEqual( time() + DAY_IN_SECONDS, $events[0][0] );
 	}
 
 	/**
